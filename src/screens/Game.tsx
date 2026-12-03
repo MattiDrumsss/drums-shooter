@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
 import Btn from '../components/Btn'
+import Icon from '../components/Icons'
 import { Game as Engine, type GameEvent } from '../engine/game'
 import { Effects } from '../engine/particles'
 import { renderGame } from '../engine/render'
@@ -9,11 +10,13 @@ import type { GameResult, Mode, Settings } from '../types'
 
 const MODE_LABEL: Record<Mode, string> = { classic: 'Classic', infinite: 'Infinite', multiplayer: 'Multiplayer' }
 
-export default function Game({ mode, settings, exit, finish }: {
+export default function Game({ mode, startLevel, settings, exit, finish, onLevelClear }: {
   mode: Mode
+  startLevel: number
   settings: Settings
   exit: () => void
   finish: (r: GameResult) => void
+  onLevelClear: (level: number) => void
 }) {
   const stageRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -25,9 +28,11 @@ export default function Game({ mode, settings, exit, finish }: {
   const pausedRef = useRef(false)
   const settingsRef = useRef(settings)
   const finishRef = useRef(finish)
+  const levelClearRef = useRef(onLevelClear)
   pausedRef.current = paused
   settingsRef.current = settings
   finishRef.current = finish
+  levelClearRef.current = onLevelClear
 
   useEffect(() => {
     sfx.setVolumes(settings.sfx / 100, settings.music / 100)
@@ -46,7 +51,7 @@ export default function Game({ mode, settings, exit, finish }: {
 
     const solo = mode === 'infinite' ? 'infinite' : 'classic'
     const seed = crypto.getRandomValues(new Uint32Array(1))[0]
-    const engine = new Engine(solo, seed)
+    const engine = new Engine(solo, seed, startLevel)
     const fx = new Effects(settingsRef.current.reducedFx, solo)
     engineRef.current = engine
 
@@ -75,7 +80,10 @@ export default function Game({ mode, settings, exit, finish }: {
         case 'fall': sfx.play('fall'); break
         case 'big': sfx.play('combo'); vib(60); break
         case 'drop': sfx.play('drop'); vib(30); break
-        case 'levelclear': sfx.play('level'); break
+        case 'levelclear':
+          sfx.play('level')
+          if (solo === 'classic') levelClearRef.current(ev.level)
+          break
         case 'win': sfx.play('win'); break
         case 'lose': sfx.play('lose'); vib(120); break
         default: break
@@ -146,7 +154,7 @@ export default function Game({ mode, settings, exit, finish }: {
       sfx.stopMusic()
       engineRef.current = null
     }
-  }, [mode])
+  }, [mode, startLevel])
 
   const toLogical = (e: RPointerEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect()
@@ -181,12 +189,12 @@ export default function Game({ mode, settings, exit, finish }: {
   return (
     <div className="screen game">
       <div className="hud">
-        <div className="hud-box"><small>Punti</small><strong>{hud.score.toLocaleString('it-IT')}</strong></div>
-        <div className="hud-box mid">
-          <small>{MODE_LABEL[mode]}{hud.combo > 1 ? ` – combo x${hud.combo}` : ''}</small>
-          <strong>Liv. {hud.level}</strong>
-        </div>
-        <button type="button" className="icon-btn hud-pause" onClick={() => setPaused(true)} aria-label="Pausa">❚❚</button>
+        <div className="hud-box"><small>SCORE</small><strong>{hud.score.toLocaleString('it-IT')}</strong></div>
+        <div className={`hud-box combo${hud.combo > 1 ? ' hot' : ''}`}><small>COMBO</small><strong>x{Math.max(1, hud.combo)}</strong></div>
+        <div className="hud-box mid"><small>{MODE_LABEL[mode]}</small><strong>Liv. {hud.level}</strong></div>
+        <button type="button" className="icon-btn hud-pause" onClick={() => setPaused(true)} aria-label="Pausa">
+          <Icon name="pause" size={22} />
+        </button>
       </div>
 
       <div className="stage">
@@ -206,8 +214,8 @@ export default function Game({ mode, settings, exit, finish }: {
         <div className="overlay" role="dialog" aria-modal="true" aria-label="Pausa">
           <div className="panel stack overlay-box">
             <h2>In pausa</h2>
-            <Btn variant="primary" wide onClick={() => setPaused(false)}>Riprendi</Btn>
-            <Btn variant="ghost" wide onClick={exit}>Esci dalla partita</Btn>
+            <Btn variant="primary" wide icon={<Icon name="play" size={22} />} onClick={() => setPaused(false)}>Riprendi</Btn>
+            <Btn variant="ghost" wide icon={<Icon name="home" size={22} />} onClick={exit}>Esci dalla partita</Btn>
           </div>
         </div>
       )}

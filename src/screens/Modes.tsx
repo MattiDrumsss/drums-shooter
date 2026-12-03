@@ -1,19 +1,30 @@
 import Header from '../components/Header'
-import type { Mode } from '../types'
+import Icon, { type IconName } from '../components/Icons'
+import { MAX_CLASSIC_LEVEL } from '../engine/game'
+import type { Mode, Profile } from '../types'
 
-const MODES: { id: Mode; title: string; text: string; accent: string }[] = [
-  { id: 'classic', title: 'CLASSIC', text: 'Livelli progressivi con difficoltà crescente.', accent: '#00e5ff' },
-  { id: 'infinite', title: 'INFINITE', text: 'Nessun livello: resisti il più a lungo possibile.', accent: '#ff2bd6' },
-  { id: 'multiplayer', title: 'MULTIPLAYER', text: 'Sfida un altro giocatore online, 1 contro 1.', accent: '#9d6bff' },
-]
+export default function Modes({ profile, back, pick }: { profile: Profile; back: () => void; pick: (m: Mode) => void }) {
+  const modes: { id: Mode; title: string; sub: string; info: string; icon: IconName; accent: string }[] = [
+    {
+      id: 'classic', title: 'CLASSIC', sub: 'Livelli', icon: 'planet', accent: '#b266ff',
+      info: `Sbloccati ${profile.classicUnlocked}/${MAX_CLASSIC_LEVEL}`,
+    },
+    {
+      id: 'infinite', title: 'INFINITE', sub: 'Senza fine', icon: 'infinity', accent: '#00e5ff',
+      info: profile.infiniteBest > 0 ? `Record ${profile.infiniteBest.toLocaleString('it-IT')}` : 'Nessun record',
+    },
+    {
+      id: 'multiplayer', title: 'MULTIPLAYER', sub: 'Online', icon: 'globe', accent: '#ff2bd6',
+      info: 'Sfida un amico',
+    },
+  ]
 
-export default function Modes({ back, pick }: { back: () => void; pick: (m: Mode) => void }) {
   return (
     <div className="screen">
       <div className="content">
-        <Header title="Scegli la modalità" onBack={back} />
+        <Header title="Game modes" onBack={back} />
         <div className="mode-grid">
-          {MODES.map((m) => (
+          {modes.map((m) => (
             <button
               key={m.id}
               type="button"
@@ -21,8 +32,12 @@ export default function Modes({ back, pick }: { back: () => void; pick: (m: Mode
               style={{ ['--accent' as string]: m.accent }}
               onClick={() => pick(m.id)}
             >
-              <strong>{m.title}</strong>
-              <span>{m.text}</span>
+              <span className="mode-icon"><Icon name={m.icon} size={44} /></span>
+              <span className="mode-text">
+                <strong>{m.title}</strong>
+                <span>{m.sub}</span>
+                <small>{m.info}</small>
+              </span>
             </button>
           ))}
         </div>
