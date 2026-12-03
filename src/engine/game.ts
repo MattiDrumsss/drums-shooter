@@ -82,10 +82,10 @@ export class Game {
   private acc = 0
   private clearTimer = 0
 
-  constructor(mode: SoloMode, seed: number) {
+  constructor(mode: SoloMode, seed: number, startLevel = 1) {
     this.mode = mode
     this.rng = mulberry32(seed)
-    this.startLevel(1)
+    this.startLevel(mode === 'classic' ? Math.max(1, Math.min(MAX_CLASSIC_LEVEL, startLevel)) : 1)
   }
 
   private configure(level: number): void {
